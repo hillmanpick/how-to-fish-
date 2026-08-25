@@ -50,7 +50,7 @@ namespace HowToFishSettingsMod
             trainerWindow.x = Mathf.Clamp(trainerWindow.x, 0f, Mathf.Max(0f, Screen.width - 80f));
             trainerWindow.y = Mathf.Clamp(trainerWindow.y, 0f, Mathf.Max(0f, Screen.height - 40f));
             trainerWindow = GUI.Window(948201, trainerWindow, DrawTrainerWindow,
-                "How to Fish 设置面板 2.2.2  ·  F10 关闭", trainerWindowStyle);
+                "How to Fish 设置面板 2.2.3  ·  F10 关闭", trainerWindowStyle);
         }
 
         private void EnsurePanelStyles()
@@ -580,7 +580,14 @@ namespace HowToFishSettingsMod
             }
             catch (Exception exception)
             {
-                GUILayout.Label("鱼饵列表尚未加载：" + exception.Message, statusStyle);
+                Logger.LogError("鱼饵扫描失败：" + exception);
+                Debug.LogException(exception);
+                GUILayout.Label("鱼饵扫描失败：" + exception.GetType().Name + " - " + exception.Message, statusStyle);
+                if (GUILayout.Button("重试扫描鱼饵", buttonStyle))
+                {
+                    baitEntries.Clear();
+                    RunAction(RefreshBaitEntries);
+                }
             }
         }
 
@@ -596,11 +603,15 @@ namespace HowToFishSettingsMod
                     AddBaitEntry(inventoryBaits[index], (byte)index, true, seen);
             }
 
-            BaitInfo[] resourceBaits = Resources.LoadAll<BaitInfo>("Baits");
+            BaitInfo[] resourceBaits;
+            try { resourceBaits = Resources.LoadAll<BaitInfo>("Baits"); }
+            catch { resourceBaits = new BaitInfo[0]; }
             for (int index = 0; index < resourceBaits.Length; index++)
             {
                 BaitInfo bait = resourceBaits[index];
-                byte inventoryIndex = GameInfo.GetIndexOfBait(bait);
+                byte inventoryIndex = byte.MaxValue;
+                try { inventoryIndex = GameInfo.GetIndexOfBait(bait); }
+                catch { }
                 bool canAdd = inventoryBaits != null && inventoryIndex > 0 && inventoryIndex < inventoryBaits.Count;
                 AddBaitEntry(bait, inventoryIndex, canAdd, seen);
             }
@@ -627,8 +638,24 @@ namespace HowToFishSettingsMod
         private void AddBaitEntry(BaitInfo bait, byte inventoryIndex, bool canAdd, HashSet<BaitInfo> seen)
         {
             if (bait == null || !seen.Add(bait)) return;
-            string displayName = bait.NameLocalized;
-            if (string.IsNullOrWhiteSpace(displayName)) displayName = bait.name;
+            string displayName = null;
+            try { displayName = bait.NameLocalized; }
+            catch { }
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                try
+                {
+                    FieldInfo rawNameField = AccessTools.Field(typeof(BaitInfo), "_name");
+                    if (rawNameField != null) displayName = rawNameField.GetValue(bait) as string;
+                }
+                catch { }
+            }
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                try { displayName = bait.name; }
+                catch { }
+            }
+            if (string.IsNullOrWhiteSpace(displayName)) displayName = "未命名鱼饵";
             baitEntries.Add(new BaitEntry(displayName, inventoryIndex, canAdd));
         }
 

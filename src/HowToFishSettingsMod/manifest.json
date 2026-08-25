@@ -1,7 +1,7 @@
 {
   "name": "HowToFishSettingsMod",
   "displayName": "How to Fish Settings Mod",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "pluginGuid": "local.howtofish.settingsmod",
   "game": "How to Fish",
   "platform": "Windows x64",

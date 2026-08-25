@@ -50,7 +50,7 @@ namespace HowToFishSettingsMod
             trainerWindow.x = Mathf.Clamp(trainerWindow.x, 0f, Mathf.Max(0f, Screen.width - 80f));
             trainerWindow.y = Mathf.Clamp(trainerWindow.y, 0f, Mathf.Max(0f, Screen.height - 40f));
             trainerWindow = GUI.Window(948201, trainerWindow, DrawTrainerWindow,
-                "How to Fish 设置面板 2.2.1  ·  F10 关闭", trainerWindowStyle);
+                "How to Fish 设置面板 2.2.2  ·  F10 关闭", trainerWindowStyle);
         }
 
         private void EnsurePanelStyles()

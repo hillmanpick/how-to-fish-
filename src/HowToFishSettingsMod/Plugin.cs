@@ -16,7 +16,7 @@ namespace HowToFishSettingsMod
     {
         public const string PluginGuid = "local.howtofish.settingsmod";
         public const string PluginName = "How to Fish Settings Mod";
-        public const string PluginVersion = "2.2.1";
+        public const string PluginVersion = "2.2.2";
 
         internal static Plugin Instance;
         internal static bool SlotRollInProgress;

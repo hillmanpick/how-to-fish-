@@ -2,12 +2,12 @@
 
 `How to Fish` 单机游戏的可配置 Mod，提供不透明、圆角、大字体的中文 `F10` 面板。安装器是一个独立 EXE，会自动寻找 Steam 游戏目录、备份存档、安装或更新 Mod，然后启动游戏。
 
-> 当前版本：`2.2.1`
+> 当前版本：`2.2.2`
 > 适配：Windows x64、Unity `6000.4.4f1`、BepInEx 6 Mono、Steam 游戏版本（build `24911270`）
 
 ## 下载与使用
 
-1. 从 [Releases](https://github.com/hillmanpick/how-to-fish-/releases/latest) 下载 `HowToFishModLauncher_2.2.1.exe`。
+1. 从 [Releases](https://github.com/hillmanpick/how-to-fish-/releases/latest) 下载 `HowToFishModLauncher_2.2.2.exe`。
 2. 双击启动器。如果没有自动找到游戏，选择包含 `How to Fish.exe` 的内层目录。
 3. 点击“安装 / 更新并启动”。
 4. 进入存档后按 `F10` 打开或关闭设置面板。
@@ -16,13 +16,13 @@
 
 Windows 首次运行从网上下载的个人程序时可能显示 SmartScreen 提示，这是因为 EXE 没有商业代码签名。可以先核对 Release 中提供的 SHA-256，再选择“更多信息 → 仍要运行”。
 
-`HowToFishModLauncher_2.2.1.exe` SHA-256：
+`HowToFishModLauncher_2.2.2.exe` SHA-256：
 
 ```text
-0CAE5EFE307E36032BB9CA8461B60B6905340569D388F2B80C4E041DF9798FE5
+D1D0F38A00EA74D29881CAFD8E25167FBB3D77C3DA369069530C61F3A4BB3EA5
 ```
 
-## 2.2.1 界面
+## 2.2.2 界面
 
 - 面板背景完全不透明，避免与游戏画面混在一起。
 - 窗口、按钮、输入框采用圆角样式。
@@ -32,6 +32,7 @@ Windows 首次运行从网上下载的个人程序时可能显示 SmartScreen �
 - 去除 Unity 默认窗口和滚动条的白边，所有窗口状态都使用同一套深色背景。
 - 所有倍率与速度均可直接输入，并显示允许的最小值和最大值；负数与越界值不会生效。
 - 鱼饵从库存列表、`Resources/Baits` 和鱼竿默认配置三处汇总去重，分页显示完整总数；可添加的支持单独添加或“全部 +1”，鱼竿自带饵会标明无需添加。
+- 启动器新增“自动搜索”和“手动选择”：自动读取 Steam 注册信息与 `libraryfolders.vdf`，扫描全部 Steam 库；找不到时在界面直接显示 Steam“浏览本地文件”的操作说明。
 
 ## 功能
 
@@ -80,7 +81,7 @@ Windows 首次运行从网上下载的个人程序时可能显示 SmartScreen �
 正常加载时，BepInEx 日志会包含：
 
 ```text
-How to Fish Settings Mod 2.2.1 loaded
+How to Fish Settings Mod 2.2.2 loaded
 ```
 
 ## 卸载

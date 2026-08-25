@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("One-click installer and launcher for How to Fish Settings Mod")]
 [assembly: AssemblyCompany("Community Mod")]
 [assembly: AssemblyProduct("How to Fish Mod Launcher")]
-[assembly: AssemblyVersion("2.2.1.0")]
-[assembly: AssemblyFileVersion("2.2.1.0")]
+[assembly: AssemblyVersion("2.2.2.0")]
+[assembly: AssemblyFileVersion("2.2.2.0")]
 
 namespace HowToFishModLauncher
 {
@@ -27,13 +27,14 @@ namespace HowToFishModLauncher
         private readonly Button installLaunchButton = new Button();
         private readonly Button launchButton = new Button();
         private readonly Button browseButton = new Button();
+        private readonly Button autoSearchButton = new Button();
         private readonly Button folderButton = new Button();
         private readonly Button logButton = new Button();
         private readonly List<Button> operationButtons = new List<Button>();
 
         internal LauncherForm()
         {
-            Text = "How to Fish Mod 一键启动器 2.2.1";
+            Text = "How to Fish Mod 一键启动器 2.2.2";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(680, 390);
             MinimumSize = new Size(696, 429);
@@ -47,12 +48,17 @@ namespace HowToFishModLauncher
             Label subtitle = MakeLabel("一个 EXE 完成安装、备份冲突 Mod 和启动游戏。进入游戏后按 F10 操作。", 26, 62, 620, 25, 9F, FontStyle.Regular);
 
             Label pathLabel = MakeLabel("游戏目录（包含 How to Fish.exe 的内层目录）", 26, 106, 500, 22, 9F, FontStyle.Regular);
-            gamePathBox.SetBounds(26, 132, 540, 28);
+            gamePathBox.SetBounds(26, 132, 442, 28);
             gamePathBox.BackColor = Color.FromArgb(45, 48, 54);
             gamePathBox.ForeColor = Color.WhiteSmoke;
             gamePathBox.BorderStyle = BorderStyle.FixedSingle;
 
-            ConfigureButton(browseButton, "选择目录", 576, 131, 78, 30, BrowseForGame);
+            ConfigureButton(autoSearchButton, "自动搜索", 478, 131, 84, 30, AutoSearchForGame);
+            ConfigureButton(browseButton, "手动选择", 572, 131, 82, 30, BrowseForGame);
+
+            Label pathHelp = MakeLabel("找不到时：Steam 库 → 右键游戏 → 管理 → 浏览本地文件，然后选择含 How to Fish.exe 的文件夹。",
+                26, 164, 628, 20, 8.2F, FontStyle.Regular);
+            pathHelp.ForeColor = Color.Silver;
             ConfigureButton(installLaunchButton, "安装 / 更新并启动", 26, 188, 198, 46, InstallAndLaunch);
             ConfigureButton(installButton, "只安装 / 更新", 238, 188, 132, 46, InstallOnly);
             ConfigureButton(launchButton, "只启动游戏", 384, 188, 126, 46, LaunchOnly);
@@ -77,7 +83,9 @@ namespace HowToFishModLauncher
             Controls.Add(subtitle);
             Controls.Add(pathLabel);
             Controls.Add(gamePathBox);
+            Controls.Add(autoSearchButton);
             Controls.Add(browseButton);
+            Controls.Add(pathHelp);
             Controls.Add(installLaunchButton);
             Controls.Add(installButton);
             Controls.Add(launchButton);
@@ -88,16 +96,7 @@ namespace HowToFishModLauncher
 
             Shown += delegate
             {
-                string detected = DetectGameDirectory();
-                if (!string.IsNullOrEmpty(detected))
-                {
-                    gamePathBox.Text = detected;
-                    SetStatus("已找到游戏。点击“安装 / 更新并启动”即可。", false);
-                }
-                else
-                {
-                    SetStatus("未自动找到游戏，请点击“选择目录”。", true);
-                }
+                SearchForGame(false);
             };
         }
 
@@ -133,6 +132,35 @@ namespace HowToFishModLauncher
                 gamePathBox.Text = normalized ?? dialog.SelectedPath;
                 SetStatus(normalized == null ? "所选目录中没有找到 How to Fish.exe。" : "游戏目录已选择。", normalized == null);
             }
+        }
+
+        private void AutoSearchForGame(object sender, EventArgs eventArgs)
+        {
+            SearchForGame(true);
+        }
+
+        private void SearchForGame(bool showHelpWhenMissing)
+        {
+            SetStatus("正在扫描 Steam 及全部库目录……", false);
+            string detected = DetectGameDirectory();
+            if (!string.IsNullOrEmpty(detected))
+            {
+                gamePathBox.Text = detected;
+                SetStatus("已找到游戏：" + detected, false);
+                return;
+            }
+
+            SetStatus("自动搜索没有找到游戏，请点击“手动选择”。", true);
+            if (!showHelpWhenMissing) return;
+            MessageBox.Show(this,
+                "自动搜索未找到游戏。\r\n\r\n" +
+                "请打开 Steam：\r\n" +
+                "1. 进入“库”，右键 How to Fish。\r\n" +
+                "2. 选择“管理”→“浏览本地文件”。\r\n" +
+                "3. 回到本启动器点击“手动选择”。\r\n" +
+                "4. 选择直接包含 How to Fish.exe 的文件夹。\r\n\r\n" +
+                "如果 Steam 打开的是外层目录，也可以直接选择它；启动器会继续检查里面的 How to Fish 子目录。",
+                "怎样找到游戏目录", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void InstallAndLaunch(object sender, EventArgs eventArgs)
@@ -216,7 +244,7 @@ namespace HowToFishModLauncher
             ExtractEmbeddedPayload(gameDirectory);
 
             string marker = Path.Combine(gameDirectory, "BepInEx", "plugins", "HowToFishSettingsMod", "installed-by-launcher.txt");
-            File.WriteAllText(marker, "How to Fish Settings Mod 2.2.1\r\nInstalled: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Encoding.UTF8);
+            File.WriteAllText(marker, "How to Fish Settings Mod 2.2.2\r\nInstalled: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Encoding.UTF8);
         }
 
         private static void BackupSaves(string gameDirectory)

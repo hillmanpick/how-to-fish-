@@ -1,0 +1,11 @@
+{
+  "name": "HowToFishSettingsMod",
+  "displayName": "How to Fish Settings Mod",
+  "version": "2.1.0",
+  "pluginGuid": "local.howtofish.settingsmod",
+  "game": "How to Fish",
+  "platform": "Windows x64",
+  "loader": "BepInEx 6 Mono",
+  "unityVersion": "6000.4.4f1",
+  "assemblyCSharpSha256": "FA8C6F47874E69FE07B9C978F35CC05372DF2BDD3535DE5F5FAC355F999A5762"
+}

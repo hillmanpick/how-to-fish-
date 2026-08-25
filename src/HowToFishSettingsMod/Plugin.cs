@@ -16,7 +16,7 @@ namespace HowToFishSettingsMod
     {
         public const string PluginGuid = "local.howtofish.settingsmod";
         public const string PluginName = "How to Fish Settings Mod";
-        public const string PluginVersion = "2.1.0";
+        public const string PluginVersion = "2.2.3";
 
         internal static Plugin Instance;
         internal static bool SlotRollInProgress;
@@ -50,6 +50,7 @@ namespace HowToFishSettingsMod
         internal static ConfigEntry<float> CastForceMultiplier;
         internal static ConfigEntry<float> MaxLineLengthMultiplier;
         internal static ConfigEntry<float> BoatSpeedMultiplier;
+        internal static ConfigEntry<float> MonsterHeadScale;
         internal static ConfigEntry<bool> ShowPanelAtStartup;
         internal static ConfigEntry<KeyCode> PanelHotkey;
         internal static ConfigEntry<int> AddMoneyAmount;
@@ -72,6 +73,7 @@ namespace HowToFishSettingsMod
         private readonly Dictionary<Boat, BoatBaseline> boatBaselines = new Dictionary<Boat, BoatBaseline>();
         private readonly Dictionary<Weapon, WeaponBaseline> weaponBaselines = new Dictionary<Weapon, WeaponBaseline>();
         private readonly Dictionary<BaitInfo, BaitBaseline> baitBaselines = new Dictionary<BaitInfo, BaitBaseline>();
+        private readonly Dictionary<Transform, Vector3> creatureHeadBaselines = new Dictionary<Transform, Vector3>();
 
         private static readonly FieldInfo WalkSpeedField = AccessTools.Field(typeof(PlayerMovement), "_walkSpeed");
         private static readonly FieldInfo SprintSpeedField = AccessTools.Field(typeof(PlayerMovement), "_sprintSpeed");
@@ -121,6 +123,7 @@ namespace HowToFishSettingsMod
             NoBaitConsumption = Config.Bind("04 Fishing", "NoBaitConsumption", false, "Do not consume owned bait after fishing.");
 
             BoatSpeedMultiplier = BindFloat("05 World", "BoatSpeedMultiplier", 1f, 0f, 100f, "Boat maximum speed multiplier.");
+            MonsterHeadScale = BindFloat("05 World", "MonsterHeadScale", 1f, 0.05f, 3f, "Visual scale of detected creature head bones.");
             AlwaysWinRoulette = Config.Bind("05 World", "AlwaysWinRoulette", false, "Force the roulette result to the selected color.");
             AlwaysBestSlotPrize = Config.Bind("05 World", "AlwaysBestSlotPrize", false, "Force slot-machine skin rolls to Legendary rarity.");
             UnlimitedBossTime = Config.Bind("05 World", "UnlimitedBossTime", false, "Prevent an active boss from despawning because its timer expired.");
@@ -216,6 +219,56 @@ namespace HowToFishSettingsMod
                 WriteBool(WeaponFullAutoField, weapon, FullAuto.Value || baseline.FullAuto);
                 WriteFloat(WeaponShotDelayField, weapon, baseline.ShotDelay / SafeMultiplier(FireRateMultiplier.Value));
             }
+
+            ApplyCreatureHeadScale();
+        }
+
+        private void ApplyCreatureHeadScale()
+        {
+            float scale = Mathf.Clamp(MonsterHeadScale.Value, 0.05f, 3f);
+            foreach (Creature creature in Resources.FindObjectsOfTypeAll<Creature>())
+            {
+                if (!IsSceneComponent(creature)) continue;
+                Transform head = FindCreatureHead(creature.transform);
+                if (head == null) continue;
+
+                Vector3 baseline;
+                if (!creatureHeadBaselines.TryGetValue(head, out baseline))
+                {
+                    baseline = head.localScale;
+                    creatureHeadBaselines[head] = baseline;
+                }
+                head.localScale = baseline * scale;
+            }
+        }
+
+        private static Transform FindCreatureHead(Transform root)
+        {
+            Transform[] transforms = root.GetComponentsInChildren<Transform>(true);
+            Transform best = null;
+            int bestScore = 0;
+            for (int index = 0; index < transforms.Length; index++)
+            {
+                Transform candidate = transforms[index];
+                if (candidate == null || candidate == root) continue;
+                string normalized = candidate.name.Replace("_", string.Empty).Replace(" ", string.Empty).ToLowerInvariant();
+                int score = GetHeadNameScore(normalized);
+                if (score <= bestScore) continue;
+                best = candidate;
+                bestScore = score;
+            }
+            return best;
+        }
+
+        private static int GetHeadNameScore(string name)
+        {
+            if (name == "head" || name == "headbone" || name == "bhead") return 100;
+            if (name.Contains("head") && !name.Contains("ahead")) return 90;
+            if (name.Contains("skull") || name.Contains("cranium")) return 85;
+            if (name.Contains("face")) return 75;
+            if (name.Contains("jaw")) return 65;
+            if (name.Contains("mouth")) return 55;
+            return 0;
         }
 
         private IEnumerator RefreshBaitSettings()
@@ -358,6 +411,9 @@ namespace HowToFishSettingsMod
         {
             StopFlight();
             RestoreCursor();
+            foreach (KeyValuePair<Transform, Vector3> pair in creatureHeadBaselines)
+                if (pair.Key != null) pair.Key.localScale = pair.Value;
+            creatureHeadBaselines.Clear();
             Time.timeScale = originalTimeScale;
             if (harmony != null) harmony.UnpatchSelf();
             Instance = null;

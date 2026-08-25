@@ -18,7 +18,10 @@ namespace HowToFishSettingsMod
         private string teleportY = "0";
         private string teleportZ = "0";
         private readonly List<SpawnEntry> spawnableEntries = new List<SpawnEntry>();
+        private readonly List<BaitEntry> baitEntries = new List<BaitEntry>();
+        private readonly Dictionary<ConfigEntry<float>, string> numericInputs = new Dictionary<ConfigEntry<float>, string>();
         private int spawnPage;
+        private int baitPage;
 
         private Font panelFont;
         private GUIStyle trainerWindowStyle;
@@ -32,6 +35,9 @@ namespace HowToFishSettingsMod
         private GUIStyle dangerButtonStyle;
         private GUIStyle textFieldStyle;
         private GUIStyle statusStyle;
+        private GUIStyle scrollbarStyle;
+        private GUIStyle scrollbarThumbStyle;
+        private GUIStyle scrollbarButtonStyle;
 
         private void OnGUI()
         {
@@ -44,7 +50,7 @@ namespace HowToFishSettingsMod
             trainerWindow.x = Mathf.Clamp(trainerWindow.x, 0f, Mathf.Max(0f, Screen.width - 80f));
             trainerWindow.y = Mathf.Clamp(trainerWindow.y, 0f, Mathf.Max(0f, Screen.height - 40f));
             trainerWindow = GUI.Window(948201, trainerWindow, DrawTrainerWindow,
-                "How to Fish 设置面板 2.1  ·  F10 关闭", trainerWindowStyle);
+                "How to Fish 设置面板 2.2.3  ·  F10 关闭", trainerWindowStyle);
         }
 
         private void EnsurePanelStyles()
@@ -66,9 +72,8 @@ namespace HowToFishSettingsMod
             Texture2D dangerHover = CreateRoundedTexture(48, 13, new Color32(215, 80, 91, 255));
             Texture2D textBackground = CreateRoundedTexture(48, 12, new Color32(39, 42, 49, 255));
 
-            trainerWindowStyle = new GUIStyle(GUI.skin.window);
-            trainerWindowStyle.normal.background = panelBackground;
-            trainerWindowStyle.normal.textColor = Color.white;
+            trainerWindowStyle = new GUIStyle();
+            SetAllBackgrounds(trainerWindowStyle, panelBackground, Color.white);
             trainerWindowStyle.border = new RectOffset(16, 16, 16, 16);
             trainerWindowStyle.padding = new RectOffset(24, 24, 45, 22);
             trainerWindowStyle.font = panelFont;
@@ -113,6 +118,35 @@ namespace HowToFishSettingsMod
             statusStyle = new GUIStyle(labelStyle);
             statusStyle.fontSize = 16;
             statusStyle.normal.textColor = new Color32(132, 211, 255, 255);
+
+            scrollbarStyle = new GUIStyle();
+            SetAllBackgrounds(scrollbarStyle, darkButton, Color.white);
+            scrollbarStyle.fixedWidth = 16f;
+            scrollbarStyle.border = new RectOffset(13, 13, 13, 13);
+            scrollbarStyle.margin = new RectOffset(5, 0, 4, 4);
+
+            scrollbarThumbStyle = new GUIStyle();
+            SetAllBackgrounds(scrollbarThumbStyle, purple, Color.white);
+            scrollbarThumbStyle.fixedWidth = 16f;
+            scrollbarThumbStyle.border = new RectOffset(13, 13, 13, 13);
+
+            scrollbarButtonStyle = new GUIStyle();
+            scrollbarButtonStyle.fixedWidth = 0f;
+            scrollbarButtonStyle.fixedHeight = 0f;
+        }
+
+        private static void SetAllBackgrounds(GUIStyle style, Texture2D background, Color textColor)
+        {
+            GUIStyleState[] states = new GUIStyleState[]
+            {
+                style.normal, style.hover, style.active, style.focused,
+                style.onNormal, style.onHover, style.onActive, style.onFocused
+            };
+            for (int index = 0; index < states.Length; index++)
+            {
+                states[index].background = background;
+                states[index].textColor = textColor;
+            }
         }
 
         private GUIStyle MakeButtonStyle(Texture2D normal, Texture2D hover, Texture2D active, int fontSize, float height)
@@ -126,6 +160,14 @@ namespace HowToFishSettingsMod
             style.hover.textColor = Color.white;
             style.active.textColor = Color.white;
             style.focused.textColor = Color.white;
+            style.onNormal.background = normal;
+            style.onHover.background = hover;
+            style.onActive.background = active;
+            style.onFocused.background = hover;
+            style.onNormal.textColor = Color.white;
+            style.onHover.textColor = Color.white;
+            style.onActive.textColor = Color.white;
+            style.onFocused.textColor = Color.white;
             style.border = new RectOffset(13, 13, 13, 13);
             style.padding = new RectOffset(14, 14, 7, 7);
             style.margin = new RectOffset(4, 4, 4, 4);
@@ -177,7 +219,17 @@ namespace HowToFishSettingsMod
 
         private void DrawTrainerWindow(int windowId)
         {
-            trainerScroll = GUILayout.BeginScrollView(trainerScroll, false, true);
+            GUIStyle oldVerticalScrollbar = GUI.skin.verticalScrollbar;
+            GUIStyle oldVerticalThumb = GUI.skin.verticalScrollbarThumb;
+            GUIStyle oldUpButton = GUI.skin.verticalScrollbarUpButton;
+            GUIStyle oldDownButton = GUI.skin.verticalScrollbarDownButton;
+            GUI.skin.verticalScrollbar = scrollbarStyle;
+            GUI.skin.verticalScrollbarThumb = scrollbarThumbStyle;
+            GUI.skin.verticalScrollbarUpButton = scrollbarButtonStyle;
+            GUI.skin.verticalScrollbarDownButton = scrollbarButtonStyle;
+
+            trainerScroll = GUILayout.BeginScrollView(trainerScroll, false, false,
+                GUIStyle.none, scrollbarStyle, GUIStyle.none);
 
             DrawTitle("武器");
             DrawMultiplier("伤害倍率", WeaponDamageMultiplier, 0.25f);
@@ -212,6 +264,7 @@ namespace HowToFishSettingsMod
             DrawMultiplier("鱼线长度倍率", MaxLineLengthMultiplier, 0.25f);
             DrawMultiplier("抛竿力度倍率", CastForceMultiplier, 0.25f);
             DrawMultiplier("船只速度倍率", BoatSpeedMultiplier, 0.25f);
+            DrawMultiplier("怪物头部倍率", MonsterHeadScale, 0.1f);
             DrawToggle("赌场轮盘必胜", AlwaysWinRoulette);
             DrawToggle("摇奖必定极品皮肤", AlwaysBestSlotPrize);
             DrawToggle("Boss 上岸时间不限", UnlimitedBossTime);
@@ -220,6 +273,7 @@ namespace HowToFishSettingsMod
             GUILayout.BeginHorizontal();
             GUILayout.Label("增加金钱", labelStyle, GUILayout.Width(180f), GUILayout.Height(40f));
             moneyText = GUILayout.TextField(moneyText, textFieldStyle, GUILayout.Width(150f));
+            GUILayout.Label("范围 0–100000000", centeredLabelStyle, GUILayout.Width(180f), GUILayout.Height(40f));
             if (GUILayout.Button("执行", buttonStyle, GUILayout.Width(110f))) RunAction(AddMoney);
             GUILayout.EndHorizontal();
 
@@ -260,6 +314,10 @@ namespace HowToFishSettingsMod
             }
             GUILayout.Space(12f);
             GUILayout.EndScrollView();
+            GUI.skin.verticalScrollbar = oldVerticalScrollbar;
+            GUI.skin.verticalScrollbarThumb = oldVerticalThumb;
+            GUI.skin.verticalScrollbarUpButton = oldUpButton;
+            GUI.skin.verticalScrollbarDownButton = oldDownButton;
             GUI.DragWindow(new Rect(0f, 0f, trainerWindow.width, 38f));
         }
 
@@ -280,13 +338,59 @@ namespace HowToFishSettingsMod
 
         private void DrawMultiplier(string label, ConfigEntry<float> entry, float step)
         {
-            GUILayout.BeginHorizontal(GUILayout.Height(44f));
+            string input;
+            if (!numericInputs.TryGetValue(entry, out input))
+            {
+                input = entry.Value.ToString("0.##", CultureInfo.InvariantCulture);
+                numericInputs[entry] = input;
+            }
+
+            AcceptableValueRange<float> range = entry.Description.AcceptableValues as AcceptableValueRange<float>;
+            float minimum = range == null ? 0f : Mathf.Max(0f, range.MinValue);
+            float maximum = range == null ? 100f : Mathf.Max(minimum, range.MaxValue);
+
+            GUILayout.BeginHorizontal(GUILayout.Height(46f));
             GUILayout.Label(label, labelStyle, GUILayout.ExpandWidth(true), GUILayout.Height(40f));
-            if (GUILayout.Button("−", compactButtonStyle, GUILayout.Width(46f))) entry.Value = Mathf.Max(0f, entry.Value - step);
-            GUILayout.Label(entry.Value.ToString("0.##", CultureInfo.InvariantCulture), centeredLabelStyle, GUILayout.Width(78f), GUILayout.Height(40f));
-            if (GUILayout.Button("+", compactButtonStyle, GUILayout.Width(46f))) entry.Value += step;
-            if (GUILayout.Button("重置", compactButtonStyle, GUILayout.Width(76f))) entry.Value = (float)entry.DefaultValue;
+            input = GUILayout.TextField(input, textFieldStyle, GUILayout.Width(105f));
+            numericInputs[entry] = input;
+            GUILayout.Label("范围 " + FormatNumber(minimum) + "–" + FormatNumber(maximum), centeredLabelStyle,
+                GUILayout.Width(170f), GUILayout.Height(40f));
+            if (GUILayout.Button("应用", compactButtonStyle, GUILayout.Width(72f))) ApplyNumericInput(entry, minimum, maximum);
+            if (GUILayout.Button("重置", compactButtonStyle, GUILayout.Width(72f)))
+            {
+                entry.Value = Mathf.Clamp((float)entry.DefaultValue, minimum, maximum);
+                numericInputs[entry] = FormatNumber(entry.Value);
+            }
             GUILayout.EndHorizontal();
+        }
+
+        private void ApplyNumericInput(ConfigEntry<float> entry, float minimum, float maximum)
+        {
+            string input = numericInputs[entry];
+            float value;
+            if (!TryParseFloat(input, out value) || float.IsNaN(value) || float.IsInfinity(value))
+            {
+                actionStatus = "请输入有效数字。";
+                return;
+            }
+            if (value < 0f)
+            {
+                actionStatus = "不允许输入负数。";
+                return;
+            }
+            if (value < minimum || value > maximum)
+            {
+                actionStatus = "数值超出范围：" + FormatNumber(minimum) + "–" + FormatNumber(maximum);
+                return;
+            }
+            entry.Value = value;
+            numericInputs[entry] = FormatNumber(value);
+            actionStatus = "数值已应用：" + FormatNumber(value);
+        }
+
+        private static string FormatNumber(float value)
+        {
+            return value.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
         private void RunAction(Action action)
@@ -304,6 +408,7 @@ namespace HowToFishSettingsMod
             Player player = RequirePlayer();
             int amount;
             if (!int.TryParse(moneyText, out amount)) throw new InvalidOperationException("金钱数量不是整数。");
+            if (amount < 0 || amount > 100000000) throw new InvalidOperationException("金钱数量必须在 0–100000000 之间。");
             AddMoneyAmount.Value = amount;
             MoneyManager.AddMoney(amount, player);
             actionStatus = "已增加金钱：" + amount;
@@ -381,7 +486,7 @@ namespace HowToFishSettingsMod
             for (int index = start; index < end; index++)
             {
                 SpawnEntry entry = spawnableEntries[index];
-                if (GUILayout.Button("获取：" + entry.DisplayName + "  （ID " + entry.ItemId + "）", buttonStyle))
+                if (GUILayout.Button("获取：" + entry.DisplayName, buttonStyle))
                 {
                     string capturedKey = entry.InternalKey;
                     string capturedName = entry.DisplayName;
@@ -404,7 +509,7 @@ namespace HowToFishSettingsMod
                 try { displayName = pair.Value.GetName(); }
                 catch { displayName = pair.Key; }
                 if (string.IsNullOrWhiteSpace(displayName)) displayName = pair.Key;
-                spawnableEntries.Add(new SpawnEntry(pair.Key, displayName, pair.Value.ID));
+                spawnableEntries.Add(new SpawnEntry(pair.Key, displayName));
             }
             spawnableEntries.Sort(delegate(SpawnEntry left, SpawnEntry right)
             {
@@ -426,34 +531,145 @@ namespace HowToFishSettingsMod
         {
             try
             {
-                IReadOnlyList<BaitInfo> baitList = GameInfo.AllBaits;
-                if (baitList == null)
+                if (baitEntries.Count == 0) RefreshBaitEntries();
+                if (baitEntries.Count == 0)
                 {
-                    GUILayout.Label("进入游戏世界后会显示鱼饵列表。", labelStyle);
+                    GUILayout.Label("尚未找到鱼饵资源。请进入游戏世界后点击“重新扫描”。", labelStyle);
+                    if (GUILayout.Button("重新扫描鱼饵", buttonStyle)) RefreshBaitEntries();
                     return;
                 }
-                for (int index = 0; index < baitList.Count; index++)
+
+                int addableCount = 0;
+                for (int index = 0; index < baitEntries.Count; index++)
+                    if (baitEntries[index].CanAdd) addableCount++;
+
+                int pageCount = Mathf.Max(1, Mathf.CeilToInt(baitEntries.Count / 6f));
+                baitPage = Mathf.Clamp(baitPage, 0, pageCount - 1);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("上一页", compactButtonStyle, GUILayout.Width(100f))) baitPage--;
+                GUILayout.Label("第 " + (baitPage + 1) + " / " + pageCount + " 页 · 全部 " + baitEntries.Count + " 种 · 可添加 " + addableCount + " 种",
+                    centeredLabelStyle, GUILayout.ExpandWidth(true), GUILayout.Height(38f));
+                if (GUILayout.Button("下一页", compactButtonStyle, GUILayout.Width(100f))) baitPage++;
+                if (GUILayout.Button("全部 +1", compactButtonStyle, GUILayout.Width(100f)))
                 {
-                    BaitInfo bait = baitList[index];
-                    if (bait == null) continue;
-                    byte baitIndex = GameInfo.GetIndexOfBait(bait);
-                    if (baitIndex == 0) continue;
-                    if (GUILayout.Button("添加鱼饵：" + bait.NameLocalized, buttonStyle))
+                    List<BaitEntry> capturedBaits = new List<BaitEntry>(baitEntries);
+                    RunAction(delegate { AddAllBaits(capturedBaits); });
+                }
+                if (GUILayout.Button("重新扫描", compactButtonStyle, GUILayout.Width(100f))) RefreshBaitEntries();
+                GUILayout.EndHorizontal();
+
+                int start = baitPage * 6;
+                int end = Mathf.Min(start + 6, baitEntries.Count);
+                for (int index = start; index < end; index++)
+                {
+                    BaitEntry entry = baitEntries[index];
+                    if (!entry.CanAdd)
                     {
-                        byte capturedIndex = baitIndex;
-                        string capturedName = bait.NameLocalized;
-                        RunAction(delegate
-                        {
-                            RequirePlayer().Inventory.ServerBoughtBait(capturedIndex);
-                            actionStatus = "已添加鱼饵：" + capturedName;
-                        });
+                        GUILayout.Label("鱼竿自带：" + entry.DisplayName + "（无需添加）", centeredLabelStyle, GUILayout.Height(42f));
+                        continue;
                     }
+                    if (!GUILayout.Button("添加鱼饵：" + entry.DisplayName, buttonStyle)) continue;
+                    byte capturedIndex = entry.InventoryIndex;
+                    string capturedName = entry.DisplayName;
+                    RunAction(delegate
+                    {
+                        RequirePlayer().Inventory.ServerBoughtBait(capturedIndex);
+                        actionStatus = "已添加鱼饵：" + capturedName;
+                    });
                 }
             }
             catch (Exception exception)
             {
-                GUILayout.Label("鱼饵列表尚未加载：" + exception.Message, statusStyle);
+                Logger.LogError("鱼饵扫描失败：" + exception);
+                Debug.LogException(exception);
+                GUILayout.Label("鱼饵扫描失败：" + exception.GetType().Name + " - " + exception.Message, statusStyle);
+                if (GUILayout.Button("重试扫描鱼饵", buttonStyle))
+                {
+                    baitEntries.Clear();
+                    RunAction(RefreshBaitEntries);
+                }
             }
+        }
+
+        private void RefreshBaitEntries()
+        {
+            baitEntries.Clear();
+            HashSet<BaitInfo> seen = new HashSet<BaitInfo>();
+            IReadOnlyList<BaitInfo> inventoryBaits = GameInfo.AllBaits;
+
+            if (inventoryBaits != null)
+            {
+                for (int index = 1; index < inventoryBaits.Count && index < byte.MaxValue; index++)
+                    AddBaitEntry(inventoryBaits[index], (byte)index, true, seen);
+            }
+
+            BaitInfo[] resourceBaits;
+            try { resourceBaits = Resources.LoadAll<BaitInfo>("Baits"); }
+            catch { resourceBaits = new BaitInfo[0]; }
+            for (int index = 0; index < resourceBaits.Length; index++)
+            {
+                BaitInfo bait = resourceBaits[index];
+                byte inventoryIndex = byte.MaxValue;
+                try { inventoryIndex = GameInfo.GetIndexOfBait(bait); }
+                catch { }
+                bool canAdd = inventoryBaits != null && inventoryIndex > 0 && inventoryIndex < inventoryBaits.Count;
+                AddBaitEntry(bait, inventoryIndex, canAdd, seen);
+            }
+
+            GameInfo gameInfo = null;
+            GameInfo[] gameInfos = Resources.FindObjectsOfTypeAll<GameInfo>();
+            if (gameInfos.Length > 0) gameInfo = gameInfos[0];
+            FieldInfo defaultBaitsField = AccessTools.Field(typeof(GameInfo), "_defaultBaits");
+            BaitInfo[] defaultBaits = gameInfo == null || defaultBaitsField == null
+                ? null : (BaitInfo[])defaultBaitsField.GetValue(gameInfo);
+            if (defaultBaits != null)
+                for (int index = 0; index < defaultBaits.Length; index++)
+                    AddBaitEntry(defaultBaits[index], 0, false, seen);
+
+            baitEntries.Sort(delegate(BaitEntry left, BaitEntry right)
+            {
+                if (left.CanAdd != right.CanAdd) return left.CanAdd ? -1 : 1;
+                return string.Compare(left.DisplayName, right.DisplayName, StringComparison.CurrentCultureIgnoreCase);
+            });
+            baitPage = 0;
+            actionStatus = "鱼饵扫描完成：全部 " + baitEntries.Count + " 种。";
+        }
+
+        private void AddBaitEntry(BaitInfo bait, byte inventoryIndex, bool canAdd, HashSet<BaitInfo> seen)
+        {
+            if (bait == null || !seen.Add(bait)) return;
+            string displayName = null;
+            try { displayName = bait.NameLocalized; }
+            catch { }
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                try
+                {
+                    FieldInfo rawNameField = AccessTools.Field(typeof(BaitInfo), "_name");
+                    if (rawNameField != null) displayName = rawNameField.GetValue(bait) as string;
+                }
+                catch { }
+            }
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                try { displayName = bait.name; }
+                catch { }
+            }
+            if (string.IsNullOrWhiteSpace(displayName)) displayName = "未命名鱼饵";
+            baitEntries.Add(new BaitEntry(displayName, inventoryIndex, canAdd));
+        }
+
+        private void AddAllBaits(List<BaitEntry> entries)
+        {
+            PlayerInventory inventory = RequirePlayer().Inventory;
+            int added = 0;
+            for (int index = 0; index < entries.Count; index++)
+            {
+                if (!entries[index].CanAdd) continue;
+                inventory.ServerBoughtBait(entries[index].InventoryIndex);
+                added++;
+            }
+            actionStatus = "已为全部可添加鱼饵各添加 1 个，共 " + added + " 种。";
         }
 
         private void ReadCurrentPosition()
@@ -492,13 +708,25 @@ namespace HowToFishSettingsMod
         {
             internal readonly string InternalKey;
             internal readonly string DisplayName;
-            internal readonly byte ItemId;
 
-            internal SpawnEntry(string internalKey, string displayName, byte itemId)
+            internal SpawnEntry(string internalKey, string displayName)
             {
                 InternalKey = internalKey;
                 DisplayName = displayName;
-                ItemId = itemId;
+            }
+        }
+
+        private sealed class BaitEntry
+        {
+            internal readonly string DisplayName;
+            internal readonly byte InventoryIndex;
+            internal readonly bool CanAdd;
+
+            internal BaitEntry(string displayName, byte inventoryIndex, bool canAdd)
+            {
+                DisplayName = displayName;
+                InventoryIndex = inventoryIndex;
+                CanAdd = canAdd;
             }
         }
     }

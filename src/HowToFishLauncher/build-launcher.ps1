@@ -4,7 +4,7 @@ $compilerPath = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.
 $sourcePath = Join-Path $PSScriptRoot "Launcher.cs"
 $payloadPath = Join-Path $PSScriptRoot "payload.zip"
 $outputDirectory = Join-Path $PSScriptRoot "bin"
-$outputPath = Join-Path $outputDirectory "HowToFishModLauncher_2.2.0.exe"
+$outputPath = Join-Path $outputDirectory "HowToFishModLauncher_2.2.1.exe"
 
 foreach ($requiredPath in @($compilerPath, $sourcePath, $payloadPath)) {
     if (-not (Test-Path -LiteralPath $requiredPath)) {

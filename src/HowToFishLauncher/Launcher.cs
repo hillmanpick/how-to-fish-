@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("One-click installer and launcher for How to Fish Settings Mod")]
 [assembly: AssemblyCompany("Community Mod")]
 [assembly: AssemblyProduct("How to Fish Mod Launcher")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.1.0")]
+[assembly: AssemblyFileVersion("2.2.1.0")]
 
 namespace HowToFishModLauncher
 {
@@ -33,7 +33,7 @@ namespace HowToFishModLauncher
 
         internal LauncherForm()
         {
-            Text = "How to Fish Mod 一键启动器 2.2";
+            Text = "How to Fish Mod 一键启动器 2.2.1";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(680, 390);
             MinimumSize = new Size(696, 429);
@@ -216,7 +216,7 @@ namespace HowToFishModLauncher
             ExtractEmbeddedPayload(gameDirectory);
 
             string marker = Path.Combine(gameDirectory, "BepInEx", "plugins", "HowToFishSettingsMod", "installed-by-launcher.txt");
-            File.WriteAllText(marker, "How to Fish Settings Mod 2.2.0\r\nInstalled: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Encoding.UTF8);
+            File.WriteAllText(marker, "How to Fish Settings Mod 2.2.1\r\nInstalled: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Encoding.UTF8);
         }
 
         private static void BackupSaves(string gameDirectory)

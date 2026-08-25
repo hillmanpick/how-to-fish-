@@ -18,6 +18,7 @@ namespace HowToFishSettingsMod
         private string teleportY = "0";
         private string teleportZ = "0";
         private readonly List<SpawnEntry> spawnableEntries = new List<SpawnEntry>();
+        private readonly List<BaitEntry> baitEntries = new List<BaitEntry>();
         private readonly Dictionary<ConfigEntry<float>, string> numericInputs = new Dictionary<ConfigEntry<float>, string>();
         private int spawnPage;
         private int baitPage;
@@ -49,7 +50,7 @@ namespace HowToFishSettingsMod
             trainerWindow.x = Mathf.Clamp(trainerWindow.x, 0f, Mathf.Max(0f, Screen.width - 80f));
             trainerWindow.y = Mathf.Clamp(trainerWindow.y, 0f, Mathf.Max(0f, Screen.height - 40f));
             trainerWindow = GUI.Window(948201, trainerWindow, DrawTrainerWindow,
-                "How to Fish 设置面板 2.2  ·  F10 关闭", trainerWindowStyle);
+                "How to Fish 设置面板 2.2.1  ·  F10 关闭", trainerWindowStyle);
         }
 
         private void EnsurePanelStyles()
@@ -530,50 +531,51 @@ namespace HowToFishSettingsMod
         {
             try
             {
-                IReadOnlyList<BaitInfo> baitList = GameInfo.AllBaits;
-                if (baitList == null || baitList.Count <= 1)
+                if (baitEntries.Count == 0) RefreshBaitEntries();
+                if (baitEntries.Count == 0)
                 {
-                    GUILayout.Label("进入游戏世界后会显示鱼饵列表。", labelStyle);
+                    GUILayout.Label("尚未找到鱼饵资源。请进入游戏世界后点击“重新扫描”。", labelStyle);
+                    if (GUILayout.Button("重新扫描鱼饵", buttonStyle)) RefreshBaitEntries();
                     return;
                 }
 
-                List<int> validBaits = new List<int>();
-                for (int index = 1; index < baitList.Count; index++)
-                    if (baitList[index] != null) validBaits.Add(index);
+                int addableCount = 0;
+                for (int index = 0; index < baitEntries.Count; index++)
+                    if (baitEntries[index].CanAdd) addableCount++;
 
-                int pageCount = Mathf.Max(1, Mathf.CeilToInt(validBaits.Count / 6f));
+                int pageCount = Mathf.Max(1, Mathf.CeilToInt(baitEntries.Count / 6f));
                 baitPage = Mathf.Clamp(baitPage, 0, pageCount - 1);
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("上一页", compactButtonStyle, GUILayout.Width(100f))) baitPage--;
-                GUILayout.Label("第 " + (baitPage + 1) + " / " + pageCount + " 页，共 " + validBaits.Count + " 种",
+                GUILayout.Label("第 " + (baitPage + 1) + " / " + pageCount + " 页 · 全部 " + baitEntries.Count + " 种 · 可添加 " + addableCount + " 种",
                     centeredLabelStyle, GUILayout.ExpandWidth(true), GUILayout.Height(38f));
                 if (GUILayout.Button("下一页", compactButtonStyle, GUILayout.Width(100f))) baitPage++;
                 if (GUILayout.Button("全部 +1", compactButtonStyle, GUILayout.Width(100f)))
                 {
-                    List<int> capturedBaits = new List<int>(validBaits);
+                    List<BaitEntry> capturedBaits = new List<BaitEntry>(baitEntries);
                     RunAction(delegate { AddAllBaits(capturedBaits); });
                 }
+                if (GUILayout.Button("重新扫描", compactButtonStyle, GUILayout.Width(100f))) RefreshBaitEntries();
                 GUILayout.EndHorizontal();
 
                 int start = baitPage * 6;
-                int end = Mathf.Min(start + 6, validBaits.Count);
-                for (int listIndex = start; listIndex < end; listIndex++)
+                int end = Mathf.Min(start + 6, baitEntries.Count);
+                for (int index = start; index < end; index++)
                 {
-                    int index = validBaits[listIndex];
-                    BaitInfo bait = baitList[index];
-                    byte baitIndex = (byte)index;
-                    string localizedName = bait.NameLocalized;
-                    if (string.IsNullOrWhiteSpace(localizedName)) localizedName = bait.name;
-                    if (GUILayout.Button("添加鱼饵：" + localizedName, buttonStyle))
+                    BaitEntry entry = baitEntries[index];
+                    if (!entry.CanAdd)
                     {
-                        byte capturedIndex = baitIndex;
-                        string capturedName = localizedName;
-                        RunAction(delegate
-                        {
-                            RequirePlayer().Inventory.ServerBoughtBait(capturedIndex);
-                            actionStatus = "已添加鱼饵：" + capturedName;
-                        });
+                        GUILayout.Label("鱼竿自带：" + entry.DisplayName + "（无需添加）", centeredLabelStyle, GUILayout.Height(42f));
+                        continue;
                     }
+                    if (!GUILayout.Button("添加鱼饵：" + entry.DisplayName, buttonStyle)) continue;
+                    byte capturedIndex = entry.InventoryIndex;
+                    string capturedName = entry.DisplayName;
+                    RunAction(delegate
+                    {
+                        RequirePlayer().Inventory.ServerBoughtBait(capturedIndex);
+                        actionStatus = "已添加鱼饵：" + capturedName;
+                    });
                 }
             }
             catch (Exception exception)
@@ -582,12 +584,65 @@ namespace HowToFishSettingsMod
             }
         }
 
-        private void AddAllBaits(List<int> baitIndices)
+        private void RefreshBaitEntries()
+        {
+            baitEntries.Clear();
+            HashSet<BaitInfo> seen = new HashSet<BaitInfo>();
+            IReadOnlyList<BaitInfo> inventoryBaits = GameInfo.AllBaits;
+
+            if (inventoryBaits != null)
+            {
+                for (int index = 1; index < inventoryBaits.Count && index < byte.MaxValue; index++)
+                    AddBaitEntry(inventoryBaits[index], (byte)index, true, seen);
+            }
+
+            BaitInfo[] resourceBaits = Resources.LoadAll<BaitInfo>("Baits");
+            for (int index = 0; index < resourceBaits.Length; index++)
+            {
+                BaitInfo bait = resourceBaits[index];
+                byte inventoryIndex = GameInfo.GetIndexOfBait(bait);
+                bool canAdd = inventoryBaits != null && inventoryIndex > 0 && inventoryIndex < inventoryBaits.Count;
+                AddBaitEntry(bait, inventoryIndex, canAdd, seen);
+            }
+
+            GameInfo gameInfo = null;
+            GameInfo[] gameInfos = Resources.FindObjectsOfTypeAll<GameInfo>();
+            if (gameInfos.Length > 0) gameInfo = gameInfos[0];
+            FieldInfo defaultBaitsField = AccessTools.Field(typeof(GameInfo), "_defaultBaits");
+            BaitInfo[] defaultBaits = gameInfo == null || defaultBaitsField == null
+                ? null : (BaitInfo[])defaultBaitsField.GetValue(gameInfo);
+            if (defaultBaits != null)
+                for (int index = 0; index < defaultBaits.Length; index++)
+                    AddBaitEntry(defaultBaits[index], 0, false, seen);
+
+            baitEntries.Sort(delegate(BaitEntry left, BaitEntry right)
+            {
+                if (left.CanAdd != right.CanAdd) return left.CanAdd ? -1 : 1;
+                return string.Compare(left.DisplayName, right.DisplayName, StringComparison.CurrentCultureIgnoreCase);
+            });
+            baitPage = 0;
+            actionStatus = "鱼饵扫描完成：全部 " + baitEntries.Count + " 种。";
+        }
+
+        private void AddBaitEntry(BaitInfo bait, byte inventoryIndex, bool canAdd, HashSet<BaitInfo> seen)
+        {
+            if (bait == null || !seen.Add(bait)) return;
+            string displayName = bait.NameLocalized;
+            if (string.IsNullOrWhiteSpace(displayName)) displayName = bait.name;
+            baitEntries.Add(new BaitEntry(displayName, inventoryIndex, canAdd));
+        }
+
+        private void AddAllBaits(List<BaitEntry> entries)
         {
             PlayerInventory inventory = RequirePlayer().Inventory;
-            for (int index = 0; index < baitIndices.Count; index++)
-                inventory.ServerBoughtBait((byte)baitIndices[index]);
-            actionStatus = "已为全部鱼饵各添加 1 个，共 " + baitIndices.Count + " 种。";
+            int added = 0;
+            for (int index = 0; index < entries.Count; index++)
+            {
+                if (!entries[index].CanAdd) continue;
+                inventory.ServerBoughtBait(entries[index].InventoryIndex);
+                added++;
+            }
+            actionStatus = "已为全部可添加鱼饵各添加 1 个，共 " + added + " 种。";
         }
 
         private void ReadCurrentPosition()
@@ -631,6 +686,20 @@ namespace HowToFishSettingsMod
             {
                 InternalKey = internalKey;
                 DisplayName = displayName;
+            }
+        }
+
+        private sealed class BaitEntry
+        {
+            internal readonly string DisplayName;
+            internal readonly byte InventoryIndex;
+            internal readonly bool CanAdd;
+
+            internal BaitEntry(string displayName, byte inventoryIndex, bool canAdd)
+            {
+                DisplayName = displayName;
+                InventoryIndex = inventoryIndex;
+                CanAdd = canAdd;
             }
         }
     }
